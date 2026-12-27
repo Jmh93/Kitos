@@ -1,0 +1,326 @@
+```html
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kitos" />
+  <meta name="theme-color" content="#070e1a" />
+  <title>Kitos.world</title>
+
+  <!-- Inline SVG App-ikon (ekorre) för hemskärm & favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1526'/%3E%3Ccircle cx='64' cy='64' r='46' fill='%2313253d'/%3E%3Cpath d='M36 86 C20 74 22 44 42 36 C50 33 56 40 50 50 C44 60 46 74 56 80 Z' fill='%23c4612c'/%3E%3Cellipse cx='68' cy='78' rx='18' ry='22' fill='%23c4612c'/%3E%3Cellipse cx='72' cy='80' rx='11' ry='15' fill='%23f5dfc4'/%3E%3Ccircle cx='70' cy='50' r='16' fill='%23c4612c'/%3E%3Cpolygon points='58,40 62,24 70,36' fill='%23c4612c'/%3E%3Cpolygon points='72,36 82,24 84,41' fill='%23c4612c'/%3E%3Ccircle cx='75' cy='48' r='3.5' fill='%230b1526'/%3E%3Ccircle cx='76.2' cy='46.8' r='1.2' fill='%23ffffff'/%3E%3Ccircle cx='85' cy='52' r='2.5' fill='%230b1526'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1526'/%3E%3Ccircle cx='64' cy='64' r='46' fill='%2313253d'/%3E%3Cpath d='M36 86 C20 74 22 44 42 36 C50 33 56 40 50 50 C44 60 46 74 56 80 Z' fill='%23c4612c'/%3E%3Cellipse cx='68' cy='78' rx='18' ry='22' fill='%23c4612c'/%3E%3Cellipse cx='72' cy='80' rx='11' ry='15' fill='%23f5dfc4'/%3E%3Ccircle cx='70' cy='50' r='16' fill='%23c4612c'/%3E%3Cpolygon points='58,40 62,24 70,36' fill='%23c4612c'/%3E%3Cpolygon points='72,36 82,24 84,41' fill='%23c4612c'/%3E%3Ccircle cx='75' cy='48' r='3.5' fill='%230b1526'/%3E%3Ccircle cx='76.2' cy='46.8' r='1.2' fill='%23ffffff'/%3E%3Ccircle cx='85' cy='52' r='2.5' fill='%230b1526'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #070e1a;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .font-serif-poetic { font-family: 'Newsreader', Georgia, serif; }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #webgl-canvas:active { cursor: grabbing; }
+
+    .nordic-glass {
+      background: rgba(9, 17, 30, 0.80);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .sheet-enter {
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-enter.sheet-open {
+      transform: translateY(0%);
+    }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <!-- Full-viewport 3D Canvas -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- HUD OVERLAY -->
+  <div class="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between">
+    <!-- TOPPBAR + EVENTUELL API-PILLER -->
+    <div class="safe-top flex flex-col items-center gap-2 px-3">
+      <header class="pointer-events-auto flex w-full max-w-xl items-center justify-between gap-2 rounded-2xl border border-slate-700/60 nordic-glass px-3.5 py-2 shadow-2xl shadow-black/50">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-code text-xs font-semibold text-amber-200">Dag <span id="hudDay">1</span> · <span id="hudClock">08:00</span></span>
+            <span id="hudPhase" class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono-code text-[10px] text-emerald-200">MORGON</span>
+            <span id="aiPulseDot" class="hidden h-2 w-2 rounded-full bg-amber-400 animate-pulse" title="Kitos funderar..."></span>
+          </div>
+          <div id="hudActivity" class="mt-0.5 truncate text-xs text-slate-300">
+            På den öppna gläntan · Stilla
+          </div>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button id="camModeBtn" class="rounded-xl border border-slate-700/80 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95 hover:border-amber-300/40">
+            Följ
+          </button>
+          <button id="openSettingsBtn" aria-label="Inställningar" class="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-800/70 text-sm text-slate-200 transition active:scale-95 hover:border-amber-300/40">
+            ⚙
+          </button>
+        </div>
+      </header>
+
+      <!-- Lugn piller-knapp om ingen API-nyckel är inlagd -->
+      <button id="noKeyPill" class="pointer-events-auto hidden items-center gap-2 rounded-full border border-amber-300/35 bg-amber-500/15 px-4 py-1.5 text-xs font-medium text-amber-100 shadow-lg backdrop-blur-md transition active:scale-95 hover:bg-amber-500/25">
+        <span class="h-2 w-2 rounded-full bg-amber-300"></span>
+        <span>Koppla in AI-hjärna (API-nyckel)</span>
+      </button>
+    </div>
+
+    <!-- NEDERSTA DOCKA (4 KNAPPAR) -->
+    <div class="safe-bottom flex justify-center px-3">
+      <nav class="pointer-events-auto grid w-full max-w-md grid-cols-4 gap-1 rounded-2xl border border-slate-700/60 nordic-glass p-1.5 shadow-2xl shadow-black/60">
+        <button data-sheet="tankar" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">💭</span>
+          <span>Tankar</span>
+        </button>
+        <button data-sheet="brevlada" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">📬</span>
+          <span>Brevlåda</span>
+          <span id="unreadMailDot" class="hidden absolute top-1.5 right-4 h-2 w-2 rounded-full bg-rose-400"></span>
+        </button>
+        <button data-sheet="onskelista" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">🎁</span>
+          <span>Önskelista</span>
+          <span id="wishCountBadge" class="hidden absolute top-1 right-3 rounded-full bg-amber-400/25 px-1.5 font-mono-code text-[9px] text-amber-200">0</span>
+        </button>
+        <button data-sheet="larande" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">📚</span>
+          <span>Lärande</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET BACKDROP & PANEL -->
+  <div id="sheetBackdrop" class="fixed inset-0 z-20 hidden bg-black/55 backdrop-blur-[2px] transition-opacity"></div>
+
+  <section id="bottomSheet" class="sheet-enter fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border-t border-x border-slate-700/70 nordic-glass shadow-2xl shadow-black/80">
+    <!-- Handtag & Rubrik -->
+    <div class="flex flex-col items-center border-b border-slate-800/80 px-4 pt-2.5 pb-3">
+      <div class="mb-2.5 h-1 w-10 rounded-full bg-slate-600/70"></div>
+      <div class="flex w-full items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="sheetIcon" class="text-base">💭</span>
+          <h2 id="sheetTitle" class="text-sm font-semibold text-white">Tankar</h2>
+        </div>
+        <button id="closeSheetBtn" class="rounded-xl border border-slate-700/80 bg-slate-800/80 px-3 py-1 text-xs text-slate-300 active:scale-95">
+          Stäng
+        </button>
+      </div>
+    </div>
+
+    <!-- Innehåll -->
+    <div class="safe-bottom flex-1 overflow-y-auto p-4">
+      <!-- 1. TANKAR -->
+      <div id="view-tankar" class="sheet-view hidden flex-col gap-3">
+        <div id="activeThreadsChips" class="flex flex-wrap gap-1.5"></div>
+        <div id="thoughtsList" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- 2. BREVLÅDA -->
+      <div id="view-brevlada" class="sheet-view hidden flex-col gap-3.5">
+        <div id="mailboxNoKeyNotice" class="hidden rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-100">
+          Kitos behöver sin Gemini API-nyckel inkopplad i <strong>Inställningar (⚙)</strong> för att kunna läsa och förstå dina brev på riktigt. Du kan fortfarande lägga ett brev här, men han väntar med att läsa det tills nyckeln finns på plats.
+        </div>
+
+        <form id="mailForm" class="rounded-2xl border border-slate-700/70 bg-slate-900/70 p-3.5">
+          <label class="mb-1 block text-xs font-semibold text-amber-100">Lägg ett brev i brevlådan</label>
+          <p class="mb-2.5 text-[11px] leading-relaxed text-slate-400">
+            Den röda flaggan på brevlådan i 3D fälls upp. Kitos går själv dit och läser brevet i sin egen takt.
+          </p>
+          <textarea id="mailText" rows="3" maxlength="320" placeholder="Skriv något stillsamt till Kitos..." class="w-full resize-none rounded-xl border border-slate-700 bg-[#060c18] px-3 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-amber-400/70 focus:outline-none"></textarea>
+          <div class="mt-2.5 flex justify-end">
+            <button type="submit" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition active:scale-95 hover:bg-amber-300">
+              Lägg i brevlådan
+            </button>
+          </div>
+        </form>
+
+        <div id="mailboxHistory" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- 3. ÖNSKELISTA -->
+      <div id="view-onskelista" class="sheet-view hidden flex-col gap-4">
+        <div>
+          <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-amber-300">Önskningar just nu</h3>
+          <div id="pendingWishesList" class="flex flex-col gap-2.5"></div>
+        </div>
+        <div>
+          <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-emerald-300">Gåvor i Gläntan</h3>
+          <div id="giftedWishesList" class="flex flex-col gap-2"></div>
+        </div>
+      </div>
+
+      <!-- 4. LÄRANDE -->
+      <div id="view-larande" class="sheet-view hidden flex-col gap-3.5">
+        <div class="grid grid-cols-4 gap-1">
+          <button data-ltab="spår" class="ltab-btn rounded-xl border border-amber-400/40 bg-amber-500/20 py-1.5 text-[11px] font-medium text-amber-100">Spår</button>
+          <button data-ltab="läst" class="ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400">Läst</button>
+          <button data-ltab="verk" class="ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400">Verk</button>
+          <button data-ltab="minne" class="ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400">Minne</button>
+        </div>
+
+        <!-- 4a. Aktiva tankespår (Steg 1-5) & Färdigheter (1-300) -->
+        <div id="ltab-spår" class="ltab-panel flex flex-col gap-3">
+          <div>
+            <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-slate-400">Tankespår (mognad 1–5)</h3>
+            <div id="threadsDetailList" class="flex flex-col gap-2"></div>
+          </div>
+          <div>
+            <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-amber-300">Färdigheter (Steg 1–300)</h3>
+            <div id="skillsList" class="flex flex-col gap-2"></div>
+          </div>
+        </div>
+
+        <!-- 4b. Läshistorik från nätet -->
+        <div id="ltab-läst" class="ltab-panel hidden flex-col gap-2.5">
+          <div id="researchHistoryList" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- 4c. Verk & Jämför Steg 1 mot senaste -->
+        <div id="ltab-verk" class="ltab-panel hidden flex-col gap-3">
+          <div id="workCompareCard" class="hidden rounded-2xl border border-amber-400/25 bg-slate-900/80 p-3"></div>
+          <div id="worksGallery" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- 4d. Treskiktat minne (48/48/200) & Självskriven personlighet -->
+        <div id="ltab-minne" class="ltab-panel hidden flex-col gap-3.5">
+          <div>
+            <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-emerald-300">Självskrivna personlighetsdrag</h3>
+            <div id="traitsList" class="flex flex-col gap-1.5"></div>
+          </div>
+          <div>
+            <div class="mb-2 grid grid-cols-3 gap-1">
+              <button data-mtab="short" class="mtab-btn rounded-lg border border-sky-400/40 bg-sky-500/20 py-1 font-mono-code text-[10px] text-sky-200">Korttid (<span id="cntShort">0</span>/48)</button>
+              <button data-mtab="long" class="mtab-btn rounded-lg border border-slate-700 bg-slate-900 py-1 font-mono-code text-[10px] text-slate-400">Långtid (<span id="cntLong">0</span>/48)</button>
+              <button data-mtab="liminal" class="mtab-btn rounded-lg border border-slate-700 bg-slate-900 py-1 font-mono-code text-[10px] text-slate-400">Liminal (<span id="cntLiminal">0</span>/200)</button>
+            </div>
+            <div id="memoryItemsList" class="flex flex-col gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTÄLLNINGAR MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-700/80 bg-[#0a1324] shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <h3 class="text-sm font-semibold text-white">⚙ Inställningar</h3>
+        <button id="closeSettingsBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Stäng</button>
+      </div>
+      <div class="flex-1 space-y-4 overflow-y-auto p-5">
+        <!-- API-nyckel -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
+          <label class="block text-xs font-semibold text-amber-200">Gemini API-nyckel (Google AI Studio)</label>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-400">
+            Sparas enbart lokalt i din egen webbläsare och följer aldrig med i exporterade säkerhetskopior.
+          </p>
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza..." class="mt-2.5 w-full rounded-xl border border-slate-700 bg-[#050b16] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+
+          <label class="mt-3 block text-xs font-medium text-slate-300">Språkmodell</label>
+          <select id="modelSelect" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#050b16] px-3 py-2 text-xs text-slate-100 focus:border-amber-400 focus:outline-none">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Rekommenderad)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (Alternativ)</option>
+          </select>
+
+          <div class="mt-3 flex gap-2">
+            <button id="saveApiKeyBtn" class="flex-1 rounded-xl bg-amber-400 py-2 text-xs font-semibold text-slate-950 active:scale-95">Spara nyckel</button>
+            <button id="testApiKeyBtn" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 active:scale-95">Testa</button>
+          </div>
+          <div id="apiTestStatus" class="mt-2 hidden rounded-lg px-2.5 py-1.5 text-[11px]"></div>
+        </div>
+
+        <!-- Säkerhetskopia -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
+          <div class="text-xs font-semibold text-slate-200">Säkerhetskopia & Minne</div>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Allt sparas automatiskt i mobilen. Spara gärna en fil ibland om du byter telefon.
+          </p>
+          <div class="mt-3 flex flex-col gap-2">
+            <button id="exportBackupBtn" class="w-full rounded-xl border border-emerald-500/35 bg-emerald-500/15 py-2 text-xs font-medium text-emerald-200 active:scale-95">
+              ⬇ Ladda ner säkerhetskopia (.json)
+            </button>
+            <label class="flex w-full cursor-pointer items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 py-2 text-xs font-medium text-slate-200 active:scale-95">
+              ⬆ Återställ från fil (.json)
+              <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Börja om -->
+        <div class="border-t border-slate-800 pt-3">
+          <button id="askResetBtn" class="w-full rounded-xl border border-rose-500/35 bg-rose-500/10 py-2 text-xs font-medium text-rose-300 active:scale-95">
+            ↺ Börja om från Dag 1
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BEKRÄFTA NOLLSTÄLLNING MODAL -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#0b1324] p-5 shadow-2xl">
+      <h3 class="text-sm font-semibold text-white">Börja om från Dag 1?</h3>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">
+        Alla tankar, brev, gåvor i 3D, läshistorik, verk och minnen raderas så att Kitos återigen vaknar som ett helt oskrivet blad. Din API-nyckel behålls.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="cancelResetBtn" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-slate-200">Avbryt</button>
+        <button id="confirmResetBtn" class="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white">Börja om</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4"></div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * KITOS.WORLD — MOBIL-FÖRST AUTONOM 3D-VÄRLD MED RIKTIG GEMINI AI-HJÄRNA
+     * =====================================================

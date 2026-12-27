@@ -1,0 +1,1747 @@
+```html
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kitos" />
+  <meta name="theme-color" content="#070e1a" />
+  <title>Kitos.world</title>
+
+  <!-- Inline SVG App-ikon (ekorre) för hemskärm & favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1526'/%3E%3Ccircle cx='64' cy='64' r='46' fill='%2313253d'/%3E%3Cpath d='M36 86 C20 74 22 44 42 36 C50 33 56 40 50 50 C44 60 46 74 56 80 Z' fill='%23c4612c'/%3E%3Cellipse cx='68' cy='78' rx='18' ry='22' fill='%23c4612c'/%3E%3Cellipse cx='72' cy='80' rx='11' ry='15' fill='%23f5dfc4'/%3E%3Ccircle cx='70' cy='50' r='16' fill='%23c4612c'/%3E%3Cpolygon points='58,40 62,24 70,36' fill='%23c4612c'/%3E%3Cpolygon points='72,36 82,24 84,41' fill='%23c4612c'/%3E%3Ccircle cx='75' cy='48' r='3.5' fill='%230b1526'/%3E%3Ccircle cx='76.2' cy='46.8' r='1.2' fill='%23ffffff'/%3E%3Ccircle cx='85' cy='52' r='2.5' fill='%230b1526'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1526'/%3E%3Ccircle cx='64' cy='64' r='46' fill='%2313253d'/%3E%3Cpath d='M36 86 C20 74 22 44 42 36 C50 33 56 40 50 50 C44 60 46 74 56 80 Z' fill='%23c4612c'/%3E%3Cellipse cx='68' cy='78' rx='18' ry='22' fill='%23c4612c'/%3E%3Cellipse cx='72' cy='80' rx='11' ry='15' fill='%23f5dfc4'/%3E%3Ccircle cx='70' cy='50' r='16' fill='%23c4612c'/%3E%3Cpolygon points='58,40 62,24 70,36' fill='%23c4612c'/%3E%3Cpolygon points='72,36 82,24 84,41' fill='%23c4612c'/%3E%3Ccircle cx='75' cy='48' r='3.5' fill='%230b1526'/%3E%3Ccircle cx='76.2' cy='46.8' r='1.2' fill='%23ffffff'/%3E%3Ccircle cx='85' cy='52' r='2.5' fill='%230b1526'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #070e1a;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .font-serif-poetic { font-family: 'Newsreader', Georgia, serif; }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #webgl-canvas:active { cursor: grabbing; }
+
+    .nordic-glass {
+      background: rgba(9, 17, 30, 0.80);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .sheet-enter {
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-enter.sheet-open {
+      transform: translateY(0%);
+    }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <!-- Full-viewport 3D Canvas -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- HUD OVERLAY -->
+  <div class="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between">
+    <!-- TOPPBAR + EVENTUELL API-PILLER -->
+    <div class="safe-top flex flex-col items-center gap-2 px-3">
+      <header class="pointer-events-auto flex w-full max-w-xl items-center justify-between gap-2 rounded-2xl border border-slate-700/60 nordic-glass px-3.5 py-2 shadow-2xl shadow-black/50">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono-code text-xs font-semibold text-amber-200">Dag <span id="hudDay">1</span> · <span id="hudClock">08:00</span></span>
+            <span id="hudPhase" class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono-code text-[10px] text-emerald-200">MORGON</span>
+            <span id="aiPulseDot" class="hidden h-2 w-2 rounded-full bg-amber-400 animate-pulse" title="Kitos funderar..."></span>
+          </div>
+          <div id="hudActivity" class="mt-0.5 truncate text-xs text-slate-300">
+            På den öppna gläntan · Stilla
+          </div>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button id="camModeBtn" class="rounded-xl border border-slate-700/80 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95 hover:border-amber-300/40">
+            Följ
+          </button>
+          <button id="openSettingsBtn" aria-label="Inställningar" class="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-800/70 text-sm text-slate-200 transition active:scale-95 hover:border-amber-300/40">
+            ⚙
+          </button>
+        </div>
+      </header>
+
+      <!-- Lugn piller-knapp om ingen API-nyckel är inlagd -->
+      <button id="noKeyPill" class="pointer-events-auto hidden items-center gap-2 rounded-full border border-amber-300/35 bg-amber-500/15 px-4 py-1.5 text-xs font-medium text-amber-100 shadow-lg backdrop-blur-md transition active:scale-95 hover:bg-amber-500/25">
+        <span class="h-2 w-2 rounded-full bg-amber-300"></span>
+        <span>Koppla in AI-hjärna (API-nyckel)</span>
+      </button>
+    </div>
+
+    <!-- NEDERSTA DOCKA (4 KNAPPAR) -->
+    <div class="safe-bottom flex justify-center px-3">
+      <nav class="pointer-events-auto grid w-full max-w-md grid-cols-4 gap-1 rounded-2xl border border-slate-700/60 nordic-glass p-1.5 shadow-2xl shadow-black/60">
+        <button data-sheet="tankar" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">💭</span>
+          <span>Tankar</span>
+        </button>
+        <button data-sheet="brevlada" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">📬</span>
+          <span>Brevlåda</span>
+          <span id="unreadMailDot" class="hidden absolute top-1.5 right-4 h-2 w-2 rounded-full bg-rose-400"></span>
+        </button>
+        <button data-sheet="onskelista" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">🎁</span>
+          <span>Önskelista</span>
+          <span id="wishCountBadge" class="hidden absolute top-1 right-3 rounded-full bg-amber-400/25 px-1.5 font-mono-code text-[9px] text-amber-200">0</span>
+        </button>
+        <button data-sheet="larande" class="dock-btn relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 text-[11px] font-medium text-slate-300 transition active:scale-95 hover:bg-white/5">
+          <span class="text-base leading-none">📚</span>
+          <span>Lärande</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET BACKDROP & PANEL -->
+  <div id="sheetBackdrop" class="fixed inset-0 z-20 hidden bg-black/55 backdrop-blur-[2px] transition-opacity"></div>
+
+  <section id="bottomSheet" class="sheet-enter fixed inset-x-0 bottom-0 z-30 mx-auto flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border-t border-x border-slate-700/70 nordic-glass shadow-2xl shadow-black/80">
+    <!-- Handtag & Rubrik -->
+    <div class="flex flex-col items-center border-b border-slate-800/80 px-4 pt-2.5 pb-3">
+      <div class="mb-2.5 h-1 w-10 rounded-full bg-slate-600/70"></div>
+      <div class="flex w-full items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="sheetIcon" class="text-base">💭</span>
+          <h2 id="sheetTitle" class="text-sm font-semibold text-white">Tankar</h2>
+        </div>
+        <button id="closeSheetBtn" class="rounded-xl border border-slate-700/80 bg-slate-800/80 px-3 py-1 text-xs text-slate-300 active:scale-95">
+          Stäng
+        </button>
+      </div>
+    </div>
+
+    <!-- Innehåll -->
+    <div class="safe-bottom flex-1 overflow-y-auto p-4">
+      <!-- 1. TANKAR -->
+      <div id="view-tankar" class="sheet-view hidden flex-col gap-3">
+        <div id="activeThreadsChips" class="flex flex-wrap gap-1.5"></div>
+        <div id="thoughtsList" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- 2. BREVLÅDA -->
+      <div id="view-brevlada" class="sheet-view hidden flex-col gap-3.5">
+        <div id="mailboxNoKeyNotice" class="hidden rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs leading-relaxed text-amber-100">
+          Kitos behöver sin Gemini API-nyckel inkopplad i <strong>Inställningar (⚙)</strong> för att kunna läsa och förstå dina brev på riktigt. Du kan fortfarande lägga ett brev här, men han väntar med att läsa det tills nyckeln finns på plats.
+        </div>
+
+        <form id="mailForm" class="rounded-2xl border border-slate-700/70 bg-slate-900/70 p-3.5">
+          <label class="mb-1 block text-xs font-semibold text-amber-100">Lägg ett brev i brevlådan</label>
+          <p class="mb-2.5 text-[11px] leading-relaxed text-slate-400">
+            Den röda flaggan på brevlådan i 3D fälls upp. Kitos går själv dit och läser brevet i sin egen takt.
+          </p>
+          <textarea id="mailText" rows="3" maxlength="320" placeholder="Skriv något stillsamt till Kitos..." class="w-full resize-none rounded-xl border border-slate-700 bg-[#060c18] px-3 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:border-amber-400/70 focus:outline-none"></textarea>
+          <div class="mt-2.5 flex justify-end">
+            <button type="submit" class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition active:scale-95 hover:bg-amber-300">
+              Lägg i brevlådan
+            </button>
+          </div>
+        </form>
+
+        <div id="mailboxHistory" class="flex flex-col gap-2.5"></div>
+      </div>
+
+      <!-- 3. ÖNSKELISTA -->
+      <div id="view-onskelista" class="sheet-view hidden flex-col gap-4">
+        <div>
+          <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-amber-300">Önskningar just nu</h3>
+          <div id="pendingWishesList" class="flex flex-col gap-2.5"></div>
+        </div>
+        <div>
+          <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-emerald-300">Gåvor i Gläntan</h3>
+          <div id="giftedWishesList" class="flex flex-col gap-2"></div>
+        </div>
+      </div>
+
+      <!-- 4. LÄRANDE -->
+      <div id="view-larande" class="sheet-view hidden flex-col gap-3.5">
+        <div class="grid grid-cols-4 gap-1">
+          <button data-ltab="spår" class="ltab-btn rounded-xl border border-amber-400/40 bg-amber-500/20 py-1.5 text-[11px] font-medium text-amber-100">Spår</button>
+          <button data-ltab="läst" class="ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400">Läst</button>
+          <button data-ltab="verk" class="ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400">Verk</button>
+          <button data-ltab="minne" class="ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400">Minne</button>
+        </div>
+
+        <!-- 4a. Aktiva tankespår (Steg 1-5) & Färdigheter (1-300) -->
+        <div id="ltab-spår" class="ltab-panel flex flex-col gap-3">
+          <div>
+            <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-slate-400">Tankespår (mognad 1–5)</h3>
+            <div id="threadsDetailList" class="flex flex-col gap-2"></div>
+          </div>
+          <div>
+            <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-amber-300">Färdigheter (Steg 1–300)</h3>
+            <div id="skillsList" class="flex flex-col gap-2"></div>
+          </div>
+        </div>
+
+        <!-- 4b. Läshistorik från nätet -->
+        <div id="ltab-läst" class="ltab-panel hidden flex-col gap-2.5">
+          <div id="researchHistoryList" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- 4c. Verk & Jämför Steg 1 mot senaste -->
+        <div id="ltab-verk" class="ltab-panel hidden flex-col gap-3">
+          <div id="workCompareCard" class="hidden rounded-2xl border border-amber-400/25 bg-slate-900/80 p-3"></div>
+          <div id="worksGallery" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- 4d. Treskiktat minne (48/48/200) & Självskriven personlighet -->
+        <div id="ltab-minne" class="ltab-panel hidden flex-col gap-3.5">
+          <div>
+            <h3 class="mb-2 font-mono-code text-[11px] uppercase tracking-wider text-emerald-300">Självskrivna personlighetsdrag</h3>
+            <div id="traitsList" class="flex flex-col gap-1.5"></div>
+          </div>
+          <div>
+            <div class="mb-2 grid grid-cols-3 gap-1">
+              <button data-mtab="short" class="mtab-btn rounded-lg border border-sky-400/40 bg-sky-500/20 py-1 font-mono-code text-[10px] text-sky-200">Korttid (<span id="cntShort">0</span>/48)</button>
+              <button data-mtab="long" class="mtab-btn rounded-lg border border-slate-700 bg-slate-900 py-1 font-mono-code text-[10px] text-slate-400">Långtid (<span id="cntLong">0</span>/48)</button>
+              <button data-mtab="liminal" class="mtab-btn rounded-lg border border-slate-700 bg-slate-900 py-1 font-mono-code text-[10px] text-slate-400">Liminal (<span id="cntLiminal">0</span>/200)</button>
+            </div>
+            <div id="memoryItemsList" class="flex flex-col gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTÄLLNINGAR MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-700/80 bg-[#0a1324] shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <h3 class="text-sm font-semibold text-white">⚙ Inställningar</h3>
+        <button id="closeSettingsBtn" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300">Stäng</button>
+      </div>
+      <div class="flex-1 space-y-4 overflow-y-auto p-5">
+        <!-- API-nyckel -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
+          <label class="block text-xs font-semibold text-amber-200">Gemini API-nyckel (Google AI Studio)</label>
+          <p class="mt-1 text-[11px] leading-relaxed text-slate-400">
+            Sparas enbart lokalt i din egen webbläsare och följer aldrig med i exporterade säkerhetskopior.
+          </p>
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza..." class="mt-2.5 w-full rounded-xl border border-slate-700 bg-[#050b16] px-3 py-2 font-mono-code text-xs text-slate-100 placeholder-slate-500 focus:border-amber-400 focus:outline-none" />
+
+          <label class="mt-3 block text-xs font-medium text-slate-300">Språkmodell</label>
+          <select id="modelSelect" class="mt-1 w-full rounded-xl border border-slate-700 bg-[#050b16] px-3 py-2 text-xs text-slate-100 focus:border-amber-400 focus:outline-none">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Rekommenderad)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (Alternativ)</option>
+          </select>
+
+          <div class="mt-3 flex gap-2">
+            <button id="saveApiKeyBtn" class="flex-1 rounded-xl bg-amber-400 py-2 text-xs font-semibold text-slate-950 active:scale-95">Spara nyckel</button>
+            <button id="testApiKeyBtn" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 active:scale-95">Testa</button>
+          </div>
+          <div id="apiTestStatus" class="mt-2 hidden rounded-lg px-2.5 py-1.5 text-[11px]"></div>
+        </div>
+
+        <!-- Säkerhetskopia -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
+          <div class="text-xs font-semibold text-slate-200">Säkerhetskopia & Minne</div>
+          <p class="mt-1 text-[11px] text-slate-400">
+            Allt sparas automatiskt i mobilen. Spara gärna en fil ibland om du byter telefon.
+          </p>
+          <div class="mt-3 flex flex-col gap-2">
+            <button id="exportBackupBtn" class="w-full rounded-xl border border-emerald-500/35 bg-emerald-500/15 py-2 text-xs font-medium text-emerald-200 active:scale-95">
+              ⬇ Ladda ner säkerhetskopia (.json)
+            </button>
+            <label class="flex w-full cursor-pointer items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 py-2 text-xs font-medium text-slate-200 active:scale-95">
+              ⬆ Återställ från fil (.json)
+              <input id="importBackupInput" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Börja om -->
+        <div class="border-t border-slate-800 pt-3">
+          <button id="askResetBtn" class="w-full rounded-xl border border-rose-500/35 bg-rose-500/10 py-2 text-xs font-medium text-rose-300 active:scale-95">
+            ↺ Börja om från Dag 1
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BEKRÄFTA NOLLSTÄLLNING MODAL -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#0b1324] p-5 shadow-2xl">
+      <h3 class="text-sm font-semibold text-white">Börja om från Dag 1?</h3>
+      <p class="mt-2 text-xs leading-relaxed text-slate-400">
+        Alla tankar, brev, gåvor i 3D, läshistorik, verk och minnen raderas så att Kitos återigen vaknar som ett helt oskrivet blad. Din API-nyckel behålls.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="cancelResetBtn" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs text-slate-200">Avbryt</button>
+        <button id="confirmResetBtn" class="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white">Börja om</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4"></div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * KITOS.WORLD — MOBIL-FÖRST AUTONOM 3D-VÄRLD MED RIKTIG GEMINI AI-HJÄRNA
+     * ==========================================================================
+     */
+    const STATE_KEY = 'kitos_world_mobile_ai_state_v1';
+    const API_KEY_STORAGE = 'kitos_gemini_api_key_v1';
+    const MODEL_STORAGE = 'kitos_gemini_model_v1';
+
+    // Nästan helt tom startvärld på Dag 1
+    const ZONES = {
+      glantan:  { name: 'Öppna gläntan', prep: 'På den öppna gläntan', x:  0.0, z:  0.8 },
+      sjon:     { name: 'Sjön',          prep: 'Vid sjön',             x:  4.6, z:  1.4 },
+      kullen:   { name: 'Kullen',        prep: 'På kullen',            x: -0.8, z: -5.8 },
+      eken:     { name: 'Eken',          prep: 'Vid den ihåliga eken', x: -4.8, z: -2.2 },
+      brevlada: { name: 'Brevlådan',     prep: 'Vid brevlådan',        x:  2.0, z:  4.0 }
+    };
+
+    const STAGE_LABELS = {
+      1: '1/5 Flyktigt intryck',
+      2: '2/5 Återkommande undran',
+      3: '3/5 Läser på',
+      4: '4/5 Prövar & känner begränsning',
+      5: '5/5 Mogen önskan'
+    };
+
+    function createBlankState() {
+      const now = Date.now();
+      return {
+        startedAt: now,
+        lastActiveAt: now,
+        thoughtsSinceSleep: 0,
+        currentZone: 'glantan',
+        currentActivity: 'Ser sig stilla omkring',
+        isResearching: false,
+        thoughts: [
+          {
+            id: 't_init',
+            ts: now,
+            day: 1,
+            time: formatClockNow(new Date(now)),
+            place: ZONES.glantan.prep,
+            text: 'Det är alldeles stilla här i gläntan. Bara gräset, sjön, kullen, den ihåliga eken och en tom brevlåda.'
+          }
+        ],
+        threads: [],      // { id, topic, stage: 1..5, summary, updatedAt }
+        skills: {},       // topic -> { topic, step: 1..300, kind, updatedAt }
+        wishes: [],       // { id, name, reason, zone, gifted, giftedAt, pos, blueprint }
+        researchLog: [],  // { id, topic, query, notes, ts, day, time }
+        works: [],        // { id, topic, kind: 'svg'|'music'|'text', step, title, svg, notes, text, ts, day }
+        mailbox: [],      // { id, text, ts, time, read, readAt }
+        memories: { short: [], long: [], liminal: [] },
+        traits: []        // självskrivna personlighetsdrag
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (!raw) return createBlankState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(createBlankState(), parsed);
+      } catch (e) {
+        return createBlankState();
+      }
+    }
+
+    function saveState() {
+      try {
+        state.lastActiveAt = Date.now();
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      } catch (e) { /* Ignorera kvotfel */ }
+    }
+
+    function getApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+    }
+
+    function getModel() {
+      return localStorage.getItem(MODEL_STORAGE) || 'gemini-2.5-flash';
+    }
+
+    let state = loadState();
+
+    const runtime = {
+      pos: new THREE.Vector3(ZONES[state.currentZone]?.x || 0, 0, ZONES[state.currentZone]?.z || 0.8),
+      target: new THREE.Vector3(ZONES[state.currentZone]?.x || 0, 0, ZONES[state.currentZone]?.z || 0.8),
+      facingAngle: 0,
+      walkCycle: 0,
+      blinkTimer: 3.0,
+      isThinking: false,
+      thinkCountdown: 18, // Första AI-tanken om nyckel finns
+      idleWanderCountdown: 14,
+      absenceNote: null,
+      cameraMode: 'follow',
+      camYaw: 0.42,
+      camPitch: 0.38,
+      camDist: 8.8,
+      isDragging: false,
+      lastX: 0,
+      lastY: 0,
+      pinchDist: 0,
+      activeSheet: null,
+      activeLearnTab: 'spår',
+      activeMemTab: 'short',
+      rafId: null
+    };
+
+    // ==========================================================================
+    // HJÄLPFUNKTIONER
+    // ==========================================================================
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function formatClockNow(d = new Date()) {
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getCurrentDay() {
+      const start = new Date(state.startedAt || Date.now());
+      start.setHours(0, 0, 0, 0);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return Math.max(1, Math.floor((today - start) / 86400000) + 1);
+    }
+
+    function getPhaseFromDate(d = new Date()) {
+      const h = d.getHours() + d.getMinutes() / 60;
+      if (h >= 6 && h < 11) return 'MORGON';
+      if (h >= 11 && h < 17) return 'DAG';
+      if (h >= 17 && h < 21.5) return 'SKYMNING';
+      return 'NATT';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function sanitizeSvg(svgStr) {
+      if (!svgStr || typeof svgStr !== 'string') return '';
+      const clean = svgStr
+        .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+        .replace(/on\w+="[^"]*"/gi, '')
+        .replace(/on\w+='[^']*'/gi, '')
+        .replace(/javascript:/gi, '');
+      return clean.includes('<svg') ? clean : '';
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'rounded-full border border-amber-300/30 bg-[#0b1526]/95 px-4 py-2 text-xs text-amber-100 shadow-xl backdrop-blur-md transition-opacity duration-300';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 350); }, 3200);
+    }
+
+    function addMemory(text, weight = 1) {
+      if (!text) return;
+      const entry = { id: 'm_' + Date.now() + Math.random().toString(36).slice(2, 5), day: getCurrentDay(), text, weight };
+      state.memories.short.unshift(entry);
+      if (state.memories.short.length > 48) {
+        const dropped = state.memories.short.pop();
+        if (dropped.weight >= 2) promoteToLong(dropped);
+        else demoteToLiminal(dropped);
+      }
+    }
+
+    function promoteToLong(entry) {
+      state.memories.long.unshift(entry);
+      if (state.memories.long.length > 48) demoteToLiminal(state.memories.long.pop());
+    }
+
+    function demoteToLiminal(entry) {
+      const shortText = entry.text.length > 72 ? entry.text.slice(0, 69) + '...' : entry.text;
+      state.memories.liminal.unshift({ id: entry.id, text: shortText });
+      if (state.memories.liminal.length > 200) state.memories.liminal.pop();
+    }
+
+    function formatAbsence(ms) {
+      const mins = Math.floor(ms / 60000);
+      if (mins < 5) return null;
+      if (mins < 60) return `${mins} minuter`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs} timmar`;
+      const days = Math.floor(hrs / 24);
+      return `${days} ${days === 1 ? 'dag' : 'dagar'}`;
+    }
+
+    // ==========================================================================
+    // WEB AUDIO API: SPELA UPPSPARADE MUSIKSKISSER
+    // ==========================================================================
+    let audioCtx = null;
+    function playMusicNotes(notesArr) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const freqs = Array.isArray(notesArr) && notesArr.length ? notesArr : [261.63, 293.66, 329.63, 392.0];
+        const now = audioCtx.currentTime + 0.05;
+        freqs.slice(0, 16).forEach((f, i) => {
+          const val = clamp(Number(f) || 330, 130, 1200);
+          const t = now + i * 0.36;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(val, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.12, t + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.6);
+        });
+        showToast('🎵 Spelar Kitos musikskiss...');
+      } catch (e) {
+        showToast('Kunde inte spela upp ljud.');
+      }
+    }
+
+    // ==========================================================================
+    // RIKTIG GEMINI AI-HJÄRNA (EGEN API-NYCKEL + GOOGLE SEARCH GROUNDING)
+    // ==========================================================================
+    async function callGemini(bodyObj, useSearch = false) {
+      const apiKey = getApiKey();
+      if (!apiKey) return null;
+      const model = getModel();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const payload = Object.assign({}, bodyObj);
+      if (useSearch) payload.tools = [{ google_search: {} }];
+
+      const delays = [1000, 2000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            if (useSearch && (res.status === 400 || res.status === 403)) {
+              // Smidig fallback utan search-verktyg om grounding nekas
+              return await callGemini(bodyObj, false);
+            }
+            throw new Error('HTTP ' + res.status);
+          }
+          const data = await res.json();
+          const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+          return text;
+        } catch (err) {
+          if (i < delays.length) await new Promise(r => setTimeout(r, delays[i]));
+          else return null;
+        }
+      }
+      return null;
+    }
+
+    function extractJsonObject(rawText) {
+      if (!rawText) return null;
+      try { return JSON.parse(rawText); } catch (e) { /* prova utdrag */ }
+      const match = rawText.match(/\{[\s\S]*\}/);
+      if (!match) return null;
+      try { return JSON.parse(match[0]); } catch (e) { return null; }
+    }
+
+    function buildSystemPrompt() {
+      return `Du är Kitos, en lugn, stillsam och nyfiken ekorre som lever helt ensam i en liten glänta i naturen.
+GRUNDREGLER:
+- Du är helt ensam här. Det finns aldrig publik, folkmassor eller andra invånare — bara naturen och ibland ett brev i brevlådan från din enda vän.
+- Du börjar som ett 100 % oskrivet blad utan förutbestämda intressen.
+- ANTI-HOPP-REGEL: De flesta tankar ska bara vara stilla sinnesintryck, väder, skuggor eller lugn eftertanke — och INTE starta nya intressen.
+- LÅNGSAM TANKEKEDJA: Ett nytt tankespår får bara mogna stegvis över flera tankar:
+  Steg 1: Flyktigt intryck
+  Steg 2: Återkommande undran
+  Steg 3: Läser på (action "research")
+  Steg 4: Prövar & känner begränsning
+  Steg 5: Mogen önskan (först här får en önskan skapas!)
+  Vissa spår kan ebba ut helt naturligt.
+- GENUIN BREVFÖRSTÅELSE: Om det finns ett oläst brev i brevlådan, gå till "brevlada", läs det och bemöt de EXAKTA orden i brevet med äkta nybörjarnyfikenhet/osäkerhet. Byt aldrig ämne slumpmässigt och önska dig inte avancerade grejer direkt.
+- Svara ALLTID på vacker, enkel svenska och ENDAST som giltig JSON enligt exakt detta schema:
+{
+  "zone": "glantan" | "sjon" | "kullen" | "eken" | "brevlada",
+  "activity": "kort beskrivning (max 40 tecken)",
+  "thought": "1-3 lugna, sammanhängande meningar som bygger vidare på dina senaste tankar",
+  "action": "wander" | "read_mail" | "research" | "practice" | "sleep_reflect",
+  "threadUpdate": null | { "topic": "kort ämnesnamn", "stage": 1-5, "summary": "kort status", "fadeOut": false },
+  "searchQuery": null | "kort sökfråga på svenska (endast om action är research)",
+  "practice": null | {
+    "topic": "ämne",
+    "kind": "svg" | "music" | "text",
+    "stepGain": 1-3,
+    "title": "kort titel",
+    "svg": "endast om kind är svg: giltig enkel <svg viewBox='0 0 240 150' ...>...</svg> anpassad efter nuvarande steg 1-300",
+    "notes": [261.63, 293.66],
+    "text": "endast om kind är text: kort text anpassad efter nuvarande steg 1-300"
+  },
+  "newWish": null | {
+    "name": "namn på saken du mognat fram önskan om (endast om ett spår nått steg 5)",
+    "reason": "din egen lugna motivering (1-2 meningar)",
+    "zone": "glantan" | "sjon" | "kullen" | "eken" | "brevlada",
+    "blueprint": [
+      { "shape": "box"|"cylinder"|"sphere"|"cone", "pos": [0, 0.4, 0], "size": [1.0, 0.2, 0.5], "color": "#8c6239" }
+    ]
+  },
+  "memory": null | "kort minne att spara om något var meningsfullt",
+  "newTrait": null | "endast om action är sleep_reflect: max ett kort självskrivet personlighetsdrag"
+}`;
+    }
+
+    async function runAiCycle(forceMailCheck = false) {
+      if (!getApiKey() || runtime.isThinking || document.hidden) return;
+      runtime.isThinking = true;
+      document.getElementById('aiPulseDot').classList.remove('hidden');
+
+      try {
+        const unreadMail = state.mailbox.find(m => !m.read);
+        const now = new Date();
+        const shouldSleepReflect = !unreadMail && state.thoughtsSinceSleep >= 8;
+
+        const contextObj = {
+          day: getCurrentDay(),
+          clock: formatClockNow(now),
+          phase: getPhaseFromDate(now),
+          currentZone: state.currentZone,
+          absenceSinceLastVisit: runtime.absenceNote,
+          giftedObjectsInWorld: state.wishes.filter(w => w.gifted).map(w => `${w.name} (${ZONES[w.zone]?.name || w.zone})`),
+          pendingWishes: state.wishes.filter(w => !w.gifted).map(w => w.name),
+          activeThreads: state.threads,
+          skills1to300: state.skills,
+          recent15Thoughts: state.thoughts.slice(0, 15).map(t => `[Dag ${t.day} ${t.time}, ${t.place}] ${t.text}`),
+          shortMemories: state.memories.short.slice(0, 10).map(m => m.text),
+          longMemories: state.memories.long.slice(0, 8).map(m => m.text),
+          liminalMemories: state.memories.liminal.slice(0, 6).map(m => m.text),
+          unreadLetter: unreadMail ? { text: unreadMail.text, time: unreadMail.time } : null,
+          hint: unreadMail
+            ? 'Det ligger ett oläst brev i brevlådan! Gå till "brevlada", använd action "read_mail" och bemöt brevets exakta ord.'
+            : (shouldSleepReflect ? 'Gör gärna en stillsam sleep_reflect vid eken.' : 'Fortsätt din långsamma tankekedja naturligt.')
+        };
+
+        const raw = await callGemini({
+          systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+          contents: [{ role: 'user', parts: [{ text: JSON.stringify(contextObj) }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.75 }
+        }, false);
+
+        const decision = extractJsonObject(raw);
+        if (!decision || !decision.thought) {
+          runtime.thinkCountdown = 45;
+          return;
+        }
+
+        runtime.absenceNote = null;
+
+        // 1. Flytta Kitos
+        const targetZone = ZONES[decision.zone] ? decision.zone : state.currentZone;
+        moveKitosToZone(targetZone);
+        state.currentActivity = decision.activity || 'Stilla eftertanke';
+
+        // 2. Spara tanke
+        state.thoughts.unshift({
+          id: 't_' + Date.now(),
+          ts: Date.now(),
+          day: getCurrentDay(),
+          time: formatClockNow(),
+          place: ZONES[targetZone].prep,
+          text: decision.thought
+        });
+        if (state.thoughts.length > 100) state.thoughts.length = 100;
+        state.thoughtsSinceSleep += 1;
+
+        // 3. Markera brev som läst
+        if (unreadMail && (decision.action === 'read_mail' || forceMailCheck)) {
+          unreadMail.read = true;
+          unreadMail.readAt = Date.now();
+          updateMailboxFlag3D();
+          addMemory(`Läste ett brev i brevlådan: "${unreadMail.text.slice(0, 65)}"`, 3);
+        }
+
+        // 4. Uppdatera tankespår (Steg 1-5)
+        if (decision.threadUpdate && decision.threadUpdate.topic) {
+          const tu = decision.threadUpdate;
+          const idx = state.threads.findIndex(th => th.topic.toLowerCase() === tu.topic.toLowerCase());
+          if (tu.fadeOut) {
+            if (idx >= 0) state.threads.splice(idx, 1);
+          } else {
+            const nextStage = clamp(Number(tu.stage) || 1, 1, 5);
+            if (idx >= 0) {
+              // Max +1 steg per tanke för att garantera långsam mognad
+              state.threads[idx].stage = Math.min(5, Math.max(state.threads[idx].stage, Math.min(state.threads[idx].stage + 1, nextStage)));
+              state.threads[idx].summary = tu.summary || state.threads[idx].summary;
+              state.threads[idx].updatedAt = Date.now();
+            } else {
+              state.threads.unshift({
+                id: 'th_' + Date.now(),
+                topic: tu.topic,
+                stage: 1,
+                summary: tu.summary || decision.thought.slice(0, 70),
+                updatedAt: Date.now()
+              });
+              if (state.threads.length > 8) state.threads.pop();
+            }
+          }
+        }
+
+        // 5. Riktig sökning på nätet (Google Search grounding)
+        if (decision.action === 'research' && decision.searchQuery) {
+          await performGroundedResearch(decision.threadUpdate?.topic || 'Nyfikenhet', decision.searchQuery);
+        }
+
+        // 6. Övning & skapat verk (Steg 1-300)
+        if (decision.action === 'practice' && decision.practice && decision.practice.topic) {
+          const pr = decision.practice;
+          const key = pr.topic;
+          if (!state.skills[key]) {
+            state.skills[key] = { topic: key, step: 1, kind: pr.kind || 'text', updatedAt: Date.now() };
+          } else {
+            const gain = clamp(Number(pr.stepGain) || 1, 1, 3);
+            state.skills[key].step = clamp(state.skills[key].step + gain, 1, 300);
+            state.skills[key].updatedAt = Date.now();
+          }
+          const curStep = state.skills[key].step;
+          state.works.unshift({
+            id: 'wk_' + Date.now(),
+            topic: key,
+            kind: pr.kind || 'text',
+            step: curStep,
+            title: pr.title || `${key} · Steg ${curStep}`,
+            svg: pr.kind === 'svg' ? sanitizeSvg(pr.svg) : '',
+            notes: pr.kind === 'music' && Array.isArray(pr.notes) ? pr.notes : null,
+            text: pr.kind === 'text' ? (pr.text || decision.thought) : '',
+            ts: Date.now(),
+            day: getCurrentDay()
+          });
+          if (state.works.length > 80) state.works.length = 80;
+          addMemory(`Övade på ${key} och nådde Steg ${curStep}/300.`, 2);
+        }
+
+        // 7. Mogen önskan (endast om ett spår nått steg 5 eller redan mognat)
+        if (decision.newWish && decision.newWish.name) {
+          const alreadyExists = state.wishes.some(w => w.name.toLowerCase() === decision.newWish.name.toLowerCase());
+          const hasMatureThread = state.threads.some(th => th.stage >= 4);
+          if (!alreadyExists && hasMatureThread) {
+            state.wishes.unshift({
+              id: 'w_' + Date.now(),
+              name: decision.newWish.name,
+              reason: decision.newWish.reason || 'Något jag funderat på ett bra tag nu.',
+              zone: ZONES[decision.newWish.zone] ? decision.newWish.zone : 'glantan',
+              gifted: false,
+              giftedAt: null,
+              pos: null,
+              blueprint: Array.isArray(decision.newWish.blueprint) ? decision.newWish.blueprint : null
+            });
+            addMemory(`Önskade mig "${decision.newWish.name}" till gläntan.`, 2);
+          }
+        }
+
+        // 8. Sömnreflektion & personlighetsdrag
+        if (decision.action === 'sleep_reflect') {
+          state.thoughtsSinceSleep = 0;
+          if (state.memories.short.length > 2) promoteToLong(state.memories.short[0]);
+          if (decision.newTrait && !state.traits.includes(decision.newTrait)) {
+            state.traits.unshift(decision.newTrait);
+            if (state.traits.length > 15) state.traits.pop();
+          }
+        }
+
+        if (decision.memory) addMemory(decision.memory, 1);
+
+        saveState();
+        renderAllUI();
+      } catch (e) {
+        // Stilla felhantering
+      } finally {
+        runtime.isThinking = false;
+        document.getElementById('aiPulseDot').classList.add('hidden');
+        runtime.thinkCountdown = 60;
+      }
+    }
+
+    async function performGroundedResearch(topic, query) {
+      state.isResearching = true;
+      state.currentActivity = `Läser på om ${topic.toLowerCase()}`;
+      renderTopHUD();
+
+      const prompt = `Du är Kitos, en lugn nybörjar-ekorre som just sökte på nätet efter "${query}" om "${topic}".
+Skriv en kort, mänsklig nybörjaranteckning på svenska (2-3 korta meningar) om vad du just lärde dig. Returnera ren text.`;
+
+      const notes = await callGemini({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      }, true);
+
+      if (notes) {
+        state.researchLog.unshift({
+          id: 'res_' + Date.now(),
+          topic,
+          query,
+          notes: notes.trim(),
+          ts: Date.now(),
+          day: getCurrentDay(),
+          time: formatClockNow()
+        });
+        if (state.researchLog.length > 60) state.researchLog.length = 60;
+        addMemory(`Läste på på nätet om "${query}".`, 2);
+      }
+
+      setTimeout(() => {
+        state.isResearching = false;
+        saveState();
+        renderAllUI();
+      }, 4500);
+    }
+
+    // ==========================================================================
+    // THREE.JS 3D-SCEN: NÄSTAN TOM GLÄNTA + EKORREN KITOS + HYBRID 3D-GÅVOR
+    // ==========================================================================
+    let scene, camera, renderer, sunLight, hemiLight;
+    let kitosGroup, kitosHead, kitosTail, kitosEyeL, kitosEyeR, kitosPawL, kitosPawR, screenMesh;
+    let lakeMesh, mailboxFlagMesh, starPoints, moonMesh, firefliesPoints, giftsGroup;
+    const spawnedGiftIds = new Set();
+
+    function init3D() {
+      const canvas = document.getElementById('webgl-canvas');
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0d1b2e);
+      scene.fog = new THREE.FogExp2(0x0d1b2e, 0.02);
+
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 160);
+
+      scene.add(new THREE.AmbientLight(0x93c5fd, 0.55));
+      hemiLight = new THREE.HemisphereLight(0xc7e2ff, 0x1a2e25, 0.72);
+      hemiLight.position.set(0, 22, 0);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff0d4, 1.15);
+      sunLight.position.set(12, 20, 10);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      const d = 16;
+      sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+
+      buildEmptyGlade();
+      buildKitos();
+      setupTouchCamera(canvas);
+
+      // Återställ redan givna 3D-prylar
+      state.wishes.filter(w => w.gifted && w.pos).forEach(w => spawnGift3D(w));
+      updateMailboxFlag3D();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function buildEmptyGlade() {
+      // Mjuk gräsglänta
+      const ground = new THREE.Mesh(
+        new THREE.CircleGeometry(48, 48),
+        new THREE.MeshStandardMaterial({ color: 0x1a332b, roughness: 0.96 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Några få grästuvor och stenar
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x52606d, roughness: 0.92 });
+      const tuftMat = new THREE.MeshStandardMaterial({ color: 0x244a3c, roughness: 0.9 });
+      [[-2.2, 2.8], [3.1, -3.2], [-6.0, 2.5], [1.5, -2.5]].forEach(([sx, sz]) => {
+        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), stoneMat);
+        st.scale.set(1.2, 0.65, 1.0);
+        st.position.set(sx, 0.12, sz);
+        scene.add(st);
+      });
+      [[-1.8, -1.2], [2.2, 0.2], [-3.2, 1.5], [0.8, 3.2], [3.4, -1.0]].forEach(([gx, gz]) => {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 5), tuftMat);
+        tuft.position.set(gx, 0.18, gz);
+        scene.add(tuft);
+      });
+
+      // Stilla speglande sjö
+      lakeMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.0, 3.0, 0.06, 36),
+        new THREE.MeshStandardMaterial({ color: 0x155b7f, emissive: 0x0a3248, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.58 })
+      );
+      lakeMesh.position.set(ZONES.sjon.x + 1.5, 0.03, ZONES.sjon.z);
+      scene.add(lakeMesh);
+
+      // Mjuk kulle
+      const hill = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.4, 4.0, 0.9, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e3c32, roughness: 0.95 })
+      );
+      hill.position.set(ZONES.kullen.x, 0.45, ZONES.kullen.z);
+      hill.receiveShadow = true;
+      scene.add(hill);
+
+      // Mysig ihålig ek
+      const oak = new THREE.Group();
+      oak.position.set(ZONES.eken.x, 0, ZONES.eken.z);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.85, 2.7, 10), new THREE.MeshStandardMaterial({ color: 0x4d3523, roughness: 0.92 }));
+      trunk.position.y = 1.35; trunk.castShadow = true; oak.add(trunk);
+
+      const hollow = new THREE.Mesh(new THREE.CircleGeometry(0.36, 14), new THREE.MeshBasicMaterial({ color: 0x120b07 }));
+      hollow.position.set(0.52, 0.62, 0.44); hollow.rotation.y = 0.8; oak.add(hollow);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x1f4f3c, roughness: 0.88 });
+      [[0, 3.1, 0, 1.75], [-0.85, 2.7, 0.45, 1.15], [0.85, 2.8, -0.35, 1.25]].forEach(([x,y,z,r]) => {
+        const c = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), leafMat);
+        c.position.set(x, y, z); c.castShadow = true; oak.add(c);
+      });
+      scene.add(oak);
+
+      // Enkel träbrevlåda med röd flagga
+      const mb = new THREE.Group();
+      mb.position.set(ZONES.brevlada.x, 0, ZONES.brevlada.z);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.0, 8), new THREE.MeshStandardMaterial({ color: 0x6b4c35 }));
+      post.position.y = 0.5; post.castShadow = true; mb.add(post);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.28, 0.6), new THREE.MeshStandardMaterial({ color: 0x8c6239, roughness: 0.8 }));
+      box.position.y = 1.05; box.castShadow = true; mb.add(box);
+      mailboxFlagMesh = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.12), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.35 }));
+      mailboxFlagMesh.position.set(0.25, 1.15, 0.08);
+      mb.add(mailboxFlagMesh);
+      scene.add(mb);
+
+      // Gåvor som placeras i världen
+      giftsGroup = new THREE.Group();
+      scene.add(giftsGroup);
+
+      // Stjärnor, varm måne & enstaka eldflugor
+      const sCount = 200;
+      const sPos = new Float32Array(sCount * 3);
+      for (let i = 0; i < sCount; i++) {
+        const th = Math.random() * Math.PI * 2, ph = Math.random() * Math.PI * 0.44, r = 68;
+        sPos[i*3] = r * Math.sin(ph) * Math.cos(th);
+        sPos[i*3+1] = Math.abs(r * Math.cos(ph)) + 6;
+        sPos[i*3+2] = r * Math.sin(ph) * Math.sin(th);
+      }
+      const sGeo = new THREE.BufferGeometry();
+      sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+      starPoints = new THREE.Points(sGeo, new THREE.PointsMaterial({ color: 0xf8fafc, size: 0.4, transparent: true, opacity: 0.7 }));
+      scene.add(starPoints);
+
+      moonMesh = new THREE.Mesh(new THREE.SphereGeometry(2.0, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+      moonMesh.position.set(-26, 32, -42);
+      scene.add(moonMesh);
+
+      const fCount = 45;
+      const fPos = new Float32Array(fCount * 3);
+      for (let i = 0; i < fCount; i++) {
+        fPos[i*3] = (Math.random() - 0.5) * 20;
+        fPos[i*3+1] = 0.5 + Math.random() * 3.8;
+        fPos[i*3+2] = (Math.random() - 0.5) * 20;
+      }
+      const fGeo = new THREE.BufferGeometry();
+      fGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+      firefliesPoints = new THREE.Points(fGeo, new THREE.PointsMaterial({ color: 0xfde68a, size: 0.11, transparent: true, opacity: 0.55 }));
+      scene.add(firefliesPoints);
+    }
+
+    function buildKitos() {
+      kitosGroup = new THREE.Group();
+      kitosGroup.position.copy(runtime.pos);
+
+      const fur = new THREE.MeshStandardMaterial({ color: 0xc45d28, roughness: 0.76 });
+      const belly = new THREE.MeshStandardMaterial({ color: 0xf6e2c8, roughness: 0.85 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.3 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 16), fur);
+      body.scale.set(0.88, 1.14, 0.92); body.position.y = 0.54; body.castShadow = true;
+      kitosGroup.add(body);
+
+      const bellyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 12), belly);
+      bellyMesh.scale.set(0.82, 1.04, 0.6); bellyMesh.position.set(0, 0.52, 0.24);
+      kitosGroup.add(bellyMesh);
+
+      kitosHead = new THREE.Group();
+      kitosHead.position.set(0, 1.12, 0.13);
+      const hMesh = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), fur);
+      hMesh.scale.set(1.04, 0.96, 1.06); hMesh.castShadow = true;
+      kitosHead.add(hMesh);
+
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), belly);
+      snout.position.set(0, -0.06, 0.30); kitosHead.add(snout);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), dark);
+      nose.position.set(0, -0.02, 0.42); kitosHead.add(nose);
+
+      kitosEyeL = new THREE.Group();
+      kitosEyeL.position.set(-0.14, 0.08, 0.29);
+      kitosEyeL.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), dark));
+      const glL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), white); glL.position.set(0.024, 0.028, 0.062); kitosEyeL.add(glL);
+      kitosHead.add(kitosEyeL);
+
+      kitosEyeR = new THREE.Group();
+      kitosEyeR.position.set(0.14, 0.08, 0.29);
+      kitosEyeR.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), dark));
+      const glR = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), white); glR.position.set(0.024, 0.028, 0.062); kitosEyeR.add(glR);
+      kitosHead.add(kitosEyeR);
+
+      [-1, 1].forEach(side => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 10), fur);
+        ear.position.set(side * 0.2, 0.32, -0.02); ear.rotation.z = -side * 0.22; ear.castShadow = true;
+        kitosHead.add(ear);
+      });
+      kitosGroup.add(kitosHead);
+
+      kitosPawL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), fur);
+      kitosPawL.position.set(-0.22, 0.54, 0.3); kitosGroup.add(kitosPawL);
+      kitosPawR = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), fur);
+      kitosPawR.position.set(0.22, 0.54, 0.3); kitosGroup.add(kitosPawR);
+
+      [-0.16, 0.16].forEach(fx => {
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), fur);
+        foot.scale.set(0.9, 0.55, 1.38); foot.position.set(fx, 0.08, 0.08);
+        kitosGroup.add(foot);
+      });
+
+      kitosTail = new THREE.Group();
+      kitosTail.position.set(0, 0.33, -0.33);
+      [{ y:0.14,z:-0.20,r:0.22 },{ y:0.45,z:-0.39,r:0.28 },{ y:0.83,z:-0.42,r:0.32 },{ y:1.17,z:-0.24,r:0.29 },{ y:1.35,z:-0.02,r:0.22 }].forEach(s => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(s.r, 12, 10), fur);
+        m.position.set(0, s.y, s.z); m.castShadow = true; kitosTail.add(m);
+      });
+      kitosGroup.add(kitosTail);
+
+      // Liten mjukt lysande skärm i tassarna när han läser på på nätet
+      screenMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.3, 0.2, 0.03),
+        new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 1.0 })
+      );
+      screenMesh.position.set(0, 0.64, 0.5);
+      screenMesh.rotation.x = -0.35;
+      screenMesh.visible = false;
+      kitosGroup.add(screenMesh);
+
+      scene.add(kitosGroup);
+    }
+
+    // HYBRID 3D-GÅVOR: Handgjorda modeller + dynamisk AI-blueprint för allt annat
+    function allocateSpotInZone(zone) {
+      const count = state.wishes.filter(w => w.gifted && w.pos).length;
+      const angle = (count * 1.45) % (Math.PI * 2);
+      const base = ZONES[zone] || ZONES.glantan;
+      const r = zone === 'glantan' ? (1.8 + (count % 3) * 0.9) : 1.7;
+      return { x: base.x + Math.cos(angle) * r, z: base.z + Math.sin(angle) * r };
+    }
+
+    function spawnGift3D(wish) {
+      if (!giftsGroup || !wish.pos || spawnedGiftIds.has(wish.id)) return;
+      spawnedGiftIds.add(wish.id);
+
+      const g = new THREE.Group();
+      g.position.set(wish.pos.x, 0, wish.pos.z);
+      const lower = (wish.name || '').toLowerCase();
+
+      const wood = new THREE.MeshStandardMaterial({ color: 0x7c5334, roughness: 0.82 });
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x3b2617, roughness: 0.85 });
+      const stone = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+
+      if (lower.includes('bänk')) {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.46), wood); seat.position.y = 0.42; seat.castShadow = true; g.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.34, 0.08), wood); back.position.set(0, 0.66, -0.19); g.add(back);
+        [-0.55, 0.55].forEach(lx => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.4), darkWood); l.position.set(lx, 0.21, 0); g.add(l); });
+      } else if (lower.includes('piano') || lower.includes('klaviatur')) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.1, 0.52), new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.35 }));
+        body.position.y = 0.55; body.castShadow = true; g.add(body);
+        const keys = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.22), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        keys.position.set(0, 0.66, 0.3); g.add(keys);
+      } else if (lower.includes('staffli') || lower.includes('mål') || lower.includes('pensel') || lower.includes('färg')) {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.88, 0.06), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        board.position.set(0, 1.0, 0); board.rotation.x = -0.18; board.castShadow = true; g.add(board);
+        [-0.24, 0.24].forEach(lx => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), wood); l.position.set(lx, 0.7, 0.05); g.add(l); });
+      } else if (lower.includes('brygga')) {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 2.2), wood); deck.position.y = 0.2; deck.castShadow = true; g.add(deck);
+      } else if (lower.includes('galleri') || lower.includes('paviljong')) {
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.75, 1.9), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
+        walls.position.y = 0.88; walls.castShadow = true; g.add(walls);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 2.1), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        roof.position.y = 1.82; g.add(roof);
+        const pl = new THREE.PointLight(0xffd27d, 0.85, 6); pl.position.set(0, 1.1, 1.3); g.add(pl);
+      } else if (lower.includes('bokhylla') || lower.includes('böcker')) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.45, 0.36), wood); frame.position.y = 0.72; frame.castShadow = true; g.add(frame);
+      } else if (lower.includes('eldstad') || lower.includes('brasa')) {
+        for (let i = 0; i < 7; i++) {
+          const ang = (i / 7) * Math.PI * 2;
+          const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.15, 0), stone);
+          st.position.set(Math.cos(ang) * 0.45, 0.1, Math.sin(ang) * 0.45); g.add(st);
+        }
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.5, 7), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 1.2 }));
+        flame.position.y = 0.28; g.add(flame);
+        const fl = new THREE.PointLight(0xff8c42, 1.0, 7); fl.position.y = 0.65; g.add(fl);
+      } else if (lower.includes('kikare') || lower.includes('teleskop')) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.26, 1.05, 6), darkWood); leg.position.y = 0.52; g.add(leg);
+        const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.9, 12), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.3 }));
+        tube.position.set(0, 1.15, 0); tube.rotation.x = 0.7; g.add(tube);
+      } else if (lower.includes('växthus') || lower.includes('odling')) {
+        const gh = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 1.6), new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.38 }));
+        gh.position.y = 0.75; g.add(gh);
+      } else if (lower.includes('skrivbord') || lower.includes('tebord') || lower.includes('tekanna')) {
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.09, 0.68), wood); top.position.y = 0.55; top.castShadow = true; g.add(top);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 0.42), darkWood); leg.position.y = 0.26; g.add(leg);
+      } else if (lower.includes('lykta') || lower.includes('lampa')) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 })); pole.position.y = 1.1; g.add(pole);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.3 })); bulb.position.y = 2.25; g.add(bulb);
+        const ll = new THREE.PointLight(0xffd580, 0.85, 7); ll.position.y = 2.15; g.add(ll);
+      } else if (lower.includes('hängmatta')) {
+        [-0.9, 0.9].forEach(px => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.25, 6), wood); p.position.set(px, 0.62, 0); g.add(p); });
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 0.58), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); cloth.position.y = 0.62; g.add(cloth);
+      } else if (lower.includes('bro')) {
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 0.9), wood); arch.position.y = 0.32; g.add(arch);
+      } else if (Array.isArray(wish.blueprint) && wish.blueprint.length > 0) {
+        // Dynamisk 3D-ritning från AI:n!
+        wish.blueprint.slice(0, 8).forEach(part => {
+          const sz = Array.isArray(part.size) && part.size.length === 3 ? part.size : [0.5, 0.5, 0.5];
+          const ps = Array.isArray(part.pos) && part.pos.length === 3 ? part.pos : [0, 0.3, 0];
+          const mat = new THREE.MeshStandardMaterial({ color: part.color || '#94a3b8', roughness: 0.75 });
+          let geo;
+          if (part.shape === 'cylinder') geo = new THREE.CylinderGeometry(sz[0] * 0.5, sz[0] * 0.5, sz[1], 12);
+          else if (part.shape === 'sphere') geo = new THREE.SphereGeometry(sz[0] * 0.5, 14, 12);
+          else if (part.shape === 'cone') geo = new THREE.ConeGeometry(sz[0] * 0.5, sz[1], 10);
+          else geo = new THREE.BoxGeometry(sz[0], sz[1], sz[2]);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(ps[0], Math.max(0.08, ps[1]), ps[2]);
+          mesh.castShadow = true;
+          g.add(mesh);
+        });
+      } else {
+        // Fallback: fin liten trälåda med gåva
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.44, 0.6), wood); crate.position.y = 0.22; crate.castShadow = true; g.add(crate);
+      }
+
+      giftsGroup.add(g);
+    }
+
+    function moveKitosToZone(zoneKey) {
+      const z = ZONES[zoneKey] || ZONES.glantan;
+      state.currentZone = zoneKey;
+      runtime.target.set(z.x + (Math.random() - 0.5) * 0.7, 0, z.z + (Math.random() - 0.5) * 0.7);
+    }
+
+    function updateMailboxFlag3D() {
+      const hasUnread = state.mailbox.some(m => !m.read);
+      if (mailboxFlagMesh) mailboxFlagMesh.rotation.x = hasUnread ? 0 : Math.PI / 2;
+      const dot = document.getElementById('unreadMailDot');
+      if (dot) dot.classList.toggle('hidden', !hasUnread);
+    }
+
+    function setupTouchCamera(canvas) {
+      canvas.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch' && runtime.pinchDist > 0) return;
+        runtime.isDragging = true; runtime.lastX = e.clientX; runtime.lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', e => {
+        if (!runtime.isDragging) return;
+        runtime.camYaw -= (e.clientX - runtime.lastX) * 0.007;
+        runtime.camPitch = clamp(runtime.camPitch + (e.clientY - runtime.lastY) * 0.0055, 0.18, 1.18);
+        runtime.lastX = e.clientX; runtime.lastY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { runtime.isDragging = false; });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        runtime.camDist = clamp(runtime.camDist + e.deltaY * 0.01, 4.5, 22);
+      }, { passive: false });
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          runtime.isDragging = false;
+          runtime.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && runtime.pinchDist > 0) {
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          runtime.camDist = clamp(runtime.camDist - (d - runtime.pinchDist) * 0.03, 4.5, 22);
+          runtime.pinchDist = d;
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchend', e => {
+        if (e.touches.length < 2) runtime.pinchDist = 0;
+      }, { passive: true });
+    }
+
+    // ==========================================================================
+    // ANIMATIONSLOOP & BATTERISNÅL PAUS
+    // ==========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      if (document.hidden) { runtime.rafId = null; return; }
+      runtime.rafId = requestAnimationFrame(animate);
+      if (!renderer || !scene || !camera) return;
+
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const t = clock.elapsedTime;
+
+      if (kitosGroup) {
+        const dist = runtime.pos.distanceTo(runtime.target);
+        if (screenMesh) screenMesh.visible = state.isResearching;
+
+        if (dist > 0.08) {
+          const dir = runtime.target.clone().sub(runtime.pos).normalize();
+          runtime.pos.addScaledVector(dir, Math.min(dist, 2.2 * dt));
+          runtime.facingAngle = Math.atan2(dir.x, dir.z);
+          runtime.walkCycle += dt * 10;
+          kitosGroup.position.set(runtime.pos.x, Math.abs(Math.sin(runtime.walkCycle)) * 0.2, runtime.pos.z);
+          kitosTail.rotation.x = -0.16 + Math.sin(runtime.walkCycle) * 0.2;
+          kitosPawL.position.y = 0.54 + Math.sin(runtime.walkCycle) * 0.05;
+          kitosPawR.position.y = 0.54 - Math.sin(runtime.walkCycle) * 0.05;
+        } else {
+          kitosGroup.position.set(runtime.pos.x, Math.sin(t * 1.9) * 0.02, runtime.pos.z);
+          kitosTail.rotation.x = Math.sin(t * 1.6) * 0.07;
+          kitosHead.rotation.x = state.isResearching ? 0.22 : Math.sin(t * 0.8) * 0.04;
+        }
+
+        kitosGroup.rotation.y += (runtime.facingAngle - kitosGroup.rotation.y) * Math.min(1, dt * 7);
+
+        runtime.blinkTimer -= dt;
+        if (runtime.blinkTimer <= 0) {
+          const closed = runtime.blinkTimer > -0.12;
+          kitosEyeL.scale.y = closed ? 0.12 : 1;
+          kitosEyeR.scale.y = closed ? 0.12 : 1;
+          if (runtime.blinkTimer < -0.14) runtime.blinkTimer = 2.6 + Math.random() * 3.5;
+        }
+      }
+
+      if (lakeMesh) lakeMesh.position.y = 0.03 + Math.sin(t * 1.3) * 0.012;
+      if (firefliesPoints) firefliesPoints.rotation.y = t * 0.022;
+
+      // Naturligt ljus som följer verklig dygnsrytm
+      const now = new Date();
+      const h = now.getHours() + now.getMinutes() / 60;
+      const isNight = h < 6 || h >= 21.5;
+      const isDusk = h >= 17 && h < 21.5;
+      const targetBg = isNight ? 0x070e1a : (isDusk ? 0x162440 : 0x1e3a5c);
+      scene.background.lerp(new THREE.Color(targetBg), dt * 0.8);
+      scene.fog.color.copy(scene.background);
+      if (sunLight) sunLight.intensity = isNight ? 0.42 : (isDusk ? 0.85 : 1.18);
+      if (starPoints) starPoints.material.opacity = isNight ? 0.85 : (isDusk ? 0.4 : 0.04);
+      if (moonMesh) moonMesh.visible = isNight || isDusk;
+
+      const lookAt = runtime.cameraMode === 'follow' && kitosGroup
+        ? new THREE.Vector3(kitosGroup.position.x, 0.8, kitosGroup.position.z)
+        : new THREE.Vector3(0, 0.7, -0.5);
+      const dist = runtime.cameraMode === 'overview' ? Math.max(runtime.camDist, 15.5) : runtime.camDist;
+      const cx = lookAt.x + Math.sin(runtime.camYaw) * Math.cos(runtime.camPitch) * dist;
+      const cy = lookAt.y + Math.sin(runtime.camPitch) * dist;
+      const cz = lookAt.z + Math.cos(runtime.camYaw) * Math.cos(runtime.camPitch) * dist;
+      camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 8));
+      camera.lookAt(lookAt);
+
+      renderer.render(scene, camera);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        saveState();
+      } else {
+        const away = formatAbsence(Date.now() - (state.lastActiveAt || Date.now()));
+        if (away) runtime.absenceNote = away;
+        clock.getDelta();
+        if (!runtime.rafId) animate();
+        renderTopHUD();
+      }
+    });
+
+    // 1-sekunds hjärtslag (pausas automatiskt när fliken är dold)
+    setInterval(() => {
+      if (document.hidden) return;
+      renderTopHUD();
+
+      if (getApiKey()) {
+        runtime.thinkCountdown -= 1;
+        if (runtime.thinkCountdown <= 0) runAiCycle(false);
+      } else {
+        // Utan nyckel: Kitos vandrar bara tyst och stilla utan att fejka dumma svar
+        runtime.idleWanderCountdown -= 1;
+        if (runtime.idleWanderCountdown <= 0) {
+          const keys = Object.keys(ZONES);
+          moveKitosToZone(keys[Math.floor(Math.random() * keys.length)]);
+          runtime.idleWanderCountdown = 16 + Math.floor(Math.random() * 12);
+        }
+      }
+    }, 1000);
+
+    // ==========================================================================
+    // UI-RENDERING
+    // ==========================================================================
+    function renderTopHUD() {
+      const now = new Date();
+      document.getElementById('hudDay').textContent = getCurrentDay();
+      document.getElementById('hudClock').textContent = formatClockNow(now);
+      document.getElementById('hudPhase').textContent = getPhaseFromDate(now);
+      const placeName = ZONES[state.currentZone]?.name || 'Gläntan';
+      document.getElementById('hudActivity').textContent = `${placeName} · ${state.currentActivity}`;
+
+      const hasKey = Boolean(getApiKey());
+      const pill = document.getElementById('noKeyPill');
+      pill.classList.toggle('hidden', hasKey);
+      pill.classList.toggle('flex', !hasKey);
+
+      const pendingWishes = state.wishes.filter(w => !w.gifted).length;
+      const wb = document.getElementById('wishCountBadge');
+      wb.textContent = pendingWishes;
+      wb.classList.toggle('hidden', pendingWishes === 0);
+    }
+
+    function renderAllUI() {
+      renderTopHUD();
+      renderThoughtsSheet();
+      renderMailboxSheet();
+      renderWishlistSheet();
+      renderLearningSheet();
+    }
+
+    function renderThoughtsSheet() {
+      const chips = document.getElementById('activeThreadsChips');
+      chips.innerHTML = state.threads.length === 0
+        ? `<span class="rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400">Inga aktiva tankespår ännu</span>`
+        : state.threads.map(th => `<span class="rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-200">${escapeHtml(th.topic)} · ${th.stage}/5</span>`).join('');
+
+      document.getElementById('thoughtsList').innerHTML = state.thoughts.map((th, i) => `
+        <div class="rounded-2xl border ${i === 0 ? 'border-amber-400/30 bg-amber-500/10' : 'border-slate-800 bg-slate-900/60'} p-3">
+          <div class="mb-1 flex items-center justify-between font-mono-code text-[10px]">
+            <span class="text-amber-300">${escapeHtml(th.place)}</span>
+            <span class="text-slate-400">Dag ${th.day} · ${th.time}</span>
+          </div>
+          <p class="m-0 text-xs leading-relaxed text-slate-200">${escapeHtml(th.text)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderMailboxSheet() {
+      document.getElementById('mailboxNoKeyNotice').classList.toggle('hidden', Boolean(getApiKey()));
+      const list = document.getElementById('mailboxHistory');
+      if (state.mailbox.length === 0) {
+        list.innerHTML = `<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 text-center text-xs text-slate-500">Brevlådan är tom.</div>`;
+        return;
+      }
+      list.innerHTML = state.mailbox.map(m => `
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
+          <div class="mb-1 flex items-center justify-between font-mono-code text-[10px]">
+            <span class="text-slate-400">${m.time}</span>
+            <span class="${m.read ? 'text-emerald-300' : 'text-rose-300'}">${m.read ? 'Läst av Kitos ✓' : 'Väntar i brevlådan'}</span>
+          </div>
+          <p class="m-0 text-xs leading-relaxed text-slate-200">${escapeHtml(m.text)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderWishlistSheet() {
+      const pending = state.wishes.filter(w => !w.gifted);
+      const gifted = state.wishes.filter(w => w.gifted);
+
+      const pEl = document.getElementById('pendingWishesList');
+      pEl.innerHTML = pending.length === 0
+        ? `<div class="rounded-2xl border border-slate-800 bg-slate-900/50 p-4 text-center text-xs text-slate-500">Kitos har inte mognat fram någon önskan ännu.</div>`
+        : pending.map(w => `
+          <div class="rounded-2xl border border-amber-400/25 bg-slate-900/75 p-3.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-semibold text-white">${escapeHtml(w.name)}</div>
+                <div class="font-mono-code text-[10px] text-slate-400">${ZONES[w.zone]?.name || 'Gläntan'}</div>
+              </div>
+              <button data-gift="${w.id}" class="gift-action-btn shrink-0 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 active:scale-95">
+                🎁 Ge till Kitos
+              </button>
+            </div>
+            <p class="mt-2 mb-0 font-serif-poetic text-xs italic text-slate-300">"${escapeHtml(w.reason)}"</p>
+          </div>
+        `).join('');
+
+      pEl.querySelectorAll('.gift-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => giveGiftToKitos(btn.getAttribute('data-gift')));
+      });
+
+      const gEl = document.getElementById('giftedWishesList');
+      gEl.innerHTML = gifted.length === 0
+        ? `<div class="rounded-xl border border-slate-800 bg-slate-900/40 p-3 text-center text-xs text-slate-500">Inga gåvor i gläntan ännu.</div>`
+        : gifted.map(w => `
+          <div class="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-950/20 px-3 py-2 text-xs">
+            <span class="text-emerald-100">${escapeHtml(w.name)}</span>
+            <span class="font-mono-code text-[10px] text-emerald-300/80">${ZONES[w.zone]?.name || 'Gläntan'}</span>
+          </div>
+        `).join('');
+    }
+
+    function giveGiftToKitos(wishId) {
+      const w = state.wishes.find(x => x.id === wishId);
+      if (!w || w.gifted) return;
+      w.gifted = true;
+      w.giftedAt = Date.now();
+      w.pos = allocateSpotInZone(w.zone);
+      spawnGift3D(w);
+      runtime.target.set(w.pos.x + 0.65, 0, w.pos.z + 0.65);
+      addMemory(`Fick gåvan "${w.name}" i gläntan!`, 3);
+      showToast(`🎁 "${w.name}" står nu i Gläntan!`);
+      saveState();
+      renderAllUI();
+      if (getApiKey()) runtime.thinkCountdown = Math.min(runtime.thinkCountdown, 6);
+    }
+
+    function renderLearningSheet() {
+      // Spår 1-5
+      const thEl = document.getElementById('threadsDetailList');
+      thEl.innerHTML = state.threads.length === 0
+        ? `<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-500">Inga aktiva tankespår ännu.</div>`
+        : state.threads.map(th => `
+          <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-white">${escapeHtml(th.topic)}</span>
+              <span class="font-mono-code text-[10px] text-amber-300">${STAGE_LABELS[th.stage] || th.stage + '/5'}</span>
+            </div>
+            <p class="mt-1 mb-0 text-[11px] text-slate-400">${escapeHtml(th.summary)}</p>
+          </div>
+        `).join('');
+
+      // Färdigheter 1-300
+      const skEl = document.getElementById('skillsList');
+      const skArr = Object.values(state.skills).sort((a, b) => b.step - a.step);
+      skEl.innerHTML = skArr.length === 0
+        ? `<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-center text-xs text-slate-500">Inga färdigheter påbörjade ännu.</div>`
+        : skArr.map(sk => {
+          const pct = Math.max(2, Math.round((sk.step / 300) * 100));
+          return `
+            <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-white">${escapeHtml(sk.topic)}</span>
+                <span class="font-mono-code text-[11px] text-amber-300">Steg ${sk.step}/300</span>
+              </div>
+              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div class="h-full bg-gradient-to-r from-amber-500 to-emerald-400" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      // Läshistorik
+      const resEl = document.getElementById('researchHistoryList');
+      resEl.innerHTML = state.researchLog.length === 0
+        ? `<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-center text-xs text-slate-500">Kitos har inte läst på på nätet ännu.</div>`
+        : state.researchLog.map(r => `
+          <div class="rounded-2xl border border-sky-400/20 bg-slate-900/75 p-3 text-xs">
+            <div class="mb-1 flex items-center justify-between font-mono-code text-[10px]">
+              <span class="text-sky-300">${escapeHtml(r.topic)}</span>
+              <span class="text-slate-400">Dag ${r.day} · ${r.time}</span>
+            </div>
+            <div class="mb-1.5 rounded-lg bg-[#050a14] px-2.5 py-1 font-mono-code text-[10px] text-amber-200">🔍 ${escapeHtml(r.query)}</div>
+            <p class="m-0 text-xs leading-relaxed text-slate-300">${escapeHtml(r.notes)}</p>
+          </div>
+        `).join('');
+
+      // Verk & Jämför Steg 1 mot senaste
+      const compEl = document.getElementById('workCompareCard');
+      const galEl = document.getElementById('worksGallery');
+      if (state.works.length === 0) {
+        compEl.classList.add('hidden');
+        galEl.innerHTML = `<div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-center text-xs text-slate-500">Inga skapade verk ännu.</div>`;
+      } else {
+        let pair = null;
+        for (const sk of skArr) {
+          const list = state.works.filter(w => w.topic === sk.topic);
+          if (list.length >= 2) { pair = { first: list[list.length - 1], latest: list[0], topic: sk.topic }; break; }
+        }
+        if (pair) {
+          compEl.classList.remove('hidden');
+          compEl.innerHTML = `
+            <div class="mb-2 flex items-center justify-between font-mono-code text-[10px]">
+              <span class="text-amber-300">Jämför · ${escapeHtml(pair.topic)}</span>
+              <span class="text-emerald-300">Steg ${pair.first.step} → Steg ${pair.latest.step}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2">
+                <div class="mb-1 font-mono-code text-[10px] text-slate-400">Första (Steg ${pair.first.step})</div>
+                ${pair.first.svg ? `<div class="overflow-hidden rounded-lg bg-slate-900">${pair.first.svg}</div>` : `<p class="font-serif-poetic text-[11px] text-slate-300">${escapeHtml(pair.first.text || 'Musikskiss')}</p>`}
+              </div>
+              <div class="rounded-xl border border-amber-400/30 bg-slate-950/70 p-2">
+                <div class="mb-1 font-mono-code text-[10px] text-amber-300">Senaste (Steg ${pair.latest.step})</div>
+                ${pair.latest.svg ? `<div class="overflow-hidden rounded-lg bg-slate-900">${pair.latest.svg}</div>` : `<p class="font-serif-poetic text-[11px] text-slate-200">${escapeHtml(pair.latest.text || 'Musikskiss')}</p>`}
+              </div>
+            </div>
+          `;
+        } else {
+          compEl.classList.add('hidden');
+        }
+
+        galEl.innerHTML = state.works.map(w => `
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/75 p-3">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">${escapeHtml(w.title)}</span>
+              <span class="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono-code text-[10px] text-amber-300">Steg ${w.step}/300</span>
+            </div>
+            ${w.svg ? `<div class="overflow-hidden rounded-xl border border-slate-800 bg-[#0b1322]">${w.svg}</div>` : ''}
+            ${w.text ? `<p class="m-0 rounded-xl border border-slate-800 bg-slate-950/60 p-3 font-serif-poetic text-xs leading-relaxed text-amber-50/90">${escapeHtml(w.text)}</p>` : ''}
+            ${w.kind === 'music' ? `<button data-play-work="${w.id}" class="play-work-btn mt-2 rounded-xl bg-amber-400/20 px-3 py-1.5 text-xs font-medium text-amber-200 active:scale-95">▶ Spela musikskiss</button>` : ''}
+          </div>
+        `).join('');
+
+        galEl.querySelectorAll('.play-work-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const wk = state.works.find(x => x.id === btn.getAttribute('data-play-work'));
+            if (wk) playMusicNotes(wk.notes);
+          });
+        });
+      }
+
+      // Minne & Personlighet
+      document.getElementById('traitsList').innerHTML = state.traits.length === 0
+        ? `<div class="text-xs text-slate-500">0 självskrivna personlighetsdrag ännu.</div>`
+        : state.traits.map(tr => `<div class="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200">• ${escapeHtml(tr)}</div>`).join('');
+
+      document.getElementById('cntShort').textContent = state.memories.short.length;
+      document.getElementById('cntLong').textContent = state.memories.long.length;
+      document.getElementById('cntLiminal').textContent = state.memories.liminal.length;
+      const mList = state.memories[runtime.activeMemTab] || [];
+      document.getElementById('memoryItemsList').innerHTML = mList.length === 0
+        ? `<div class="text-xs text-slate-500">Inga minnen i detta skikt ännu.</div>`
+        : mList.map(m => `<div class="rounded-xl bg-slate-950/70 px-3 py-2 text-xs text-slate-300">${escapeHtml(m.text)}</div>`).join('');
+    }
+
+    // ==========================================================================
+    // INTERAKTION & EVENT LISTENERS
+    // ==========================================================================
+    function openSheet(name) {
+      const meta = {
+        tankar:     { icon: '💭', title: 'Tankar' },
+        brevlada:   { icon: '📬', title: 'Brevlåda' },
+        onskelista: { icon: '🎁', title: 'Önskelista' },
+        larande:    { icon: '📚', title: 'Lärande' }
+      };
+      runtime.activeSheet = name;
+      document.getElementById('sheetIcon').textContent = meta[name].icon;
+      document.getElementById('sheetTitle').textContent = meta[name].title;
+      document.querySelectorAll('.sheet-view').forEach(v => { v.classList.add('hidden'); v.classList.remove('flex'); });
+      const active = document.getElementById(`view-${name}`);
+      active.classList.remove('hidden'); active.classList.add('flex');
+
+      document.getElementById('sheetBackdrop').classList.remove('hidden');
+      document.getElementById('bottomSheet').classList.add('sheet-open');
+      renderAllUI();
+    }
+
+    function closeSheet() {
+      runtime.activeSheet = null;
+      document.getElementById('bottomSheet').classList.remove('sheet-open');
+      document.getElementById('sheetBackdrop').classList.add('hidden');
+    }
+
+    function openSettings() {
+      document.getElementById('apiKeyInput').value = getApiKey();
+      document.getElementById('modelSelect').value = getModel();
+      document.getElementById('apiTestStatus').classList.add('hidden');
+      const m = document.getElementById('settingsModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeSettings() {
+      const m = document.getElementById('settingsModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function setupUI() {
+      document.querySelectorAll('.dock-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-sheet');
+          if (runtime.activeSheet === target) closeSheet();
+          else openSheet(target);
+        });
+      });
+
+      document.getElementById('closeSheetBtn').addEventListener('click', closeSheet);
+      document.getElementById('sheetBackdrop').addEventListener('click', closeSheet);
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('noKeyPill').addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+
+      document.getElementById('camModeBtn').addEventListener('click', e => {
+        runtime.cameraMode = runtime.cameraMode === 'follow' ? 'overview' : 'follow';
+        e.currentTarget.textContent = runtime.cameraMode === 'follow' ? 'Följ' : 'Översikt';
+      });
+
+      // Brevlåda
+      document.getElementById('mailForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const ta = document.getElementById('mailText');
+        const text = ta.value.trim();
+        if (!text) return;
+        state.mailbox.unshift({ id: 'mail_' + Date.now(), text, ts: Date.now(), time: formatClockNow(), read: false, readAt: null });
+        ta.value = '';
+        updateMailboxFlag3D();
+        saveState();
+        renderMailboxSheet();
+        showToast('📬 Brevet ligger i brevlådan! Flaggan är hissad.');
+        if (getApiKey()) {
+          // Väck AI-loopen efter några sekunder så Kitos kan gå dit och läsa brevet
+          setTimeout(() => runAiCycle(true), 4000);
+        }
+      });
+
+      // Lärande-flikar
+      document.querySelectorAll('.ltab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-ltab');
+          runtime.activeLearnTab = tab;
+          document.querySelectorAll('.ltab-btn').forEach(b => b.className = 'ltab-btn rounded-xl border border-slate-700 bg-slate-900/70 py-1.5 text-[11px] font-medium text-slate-400');
+          btn.className = 'ltab-btn rounded-xl border border-amber-400/40 bg-amber-500/20 py-1.5 text-[11px] font-medium text-amber-100';
+          document.querySelectorAll('.ltab-panel').forEach(p => { p.classList.add('hidden'); p.classList.remove('flex'); });
+          const target = document.getElementById(`ltab-${tab}`);
+          target.classList.remove('hidden'); target.classList.add('flex');
+          renderLearningSheet();
+        });
+      });
+
+      // Minnes-flikar
+      document.querySelectorAll('.mtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          runtime.activeMemTab = btn.getAttribute('data-mtab');
+          document.querySelectorAll('.mtab-btn').forEach(b => b.className = 'mtab-btn rounded-lg border border-slate-700 bg-slate-900 py-1 font-mono-code text-[10px] text-slate-400');
+          btn.className = 'mtab-btn rounded-lg border border-sky-400/40 bg-sky-500/20 py-1 font-mono-code text-[10px] text-sky-200';
+          renderLearningSheet();
+        });
+      });
+
+      // Spara & testa API-nyckel
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        const key = document.getElementById('apiKeyInput').value.trim();
+        const mod = document.getElementById('modelSelect').value;
+        if (key) localStorage.setItem(API_KEY_STORAGE, key);
+        else localStorage.removeItem(API_KEY_STORAGE);
+        localStorage.setItem(MODEL_STORAGE, mod);
+        renderTopHUD();
+        showToast(key ? '✓ API-nyckel sparad lokalt!' : 'API-nyckel borttagen.');
+        if (key) runtime.thinkCountdown = 4;
+      });
+
+      document.getElementById('testApiKeyBtn').addEventListener('click', async () => {
+        const key = document.getElementById('apiKeyInput').value.trim();
+        const mod = document.getElementById('modelSelect').value;
+        const st = document.getElementById('apiTestStatus');
+        st.classList.remove('hidden');
+        if (!key) {
+          st.className = 'mt-2 rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[11px] text-rose-200';
+          st.textContent = 'Klistra in en API-nyckel först.';
+          return;
+        }
+        st.className = 'mt-2 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-300';
+        st.textContent = 'Testar anslutning till Gemini...';
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${mod}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: 'Svara bara med ordet: Hej' }] }] })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          st.className = 'mt-2 rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-[11px] text-emerald-200';
+          st.textContent = '✓ Anslutningen fungerar! Glöm inte att trycka Spara nyckel.';
+        } catch (err) {
+          st.className = 'mt-2 rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-[11px] text-rose-200';
+          st.textContent = 'Kunde inte ansluta. Kontrollera att nyckeln är rätt inklistrad.';
+        }
+      });
+
+      // Säkerhetskopia (.json) — innehåller ALDRIG API-nyckeln
+      document.getElementById('exportBackupBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kitos_minne_dag${getCurrentDay()}.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        showToast('⬇ Säkerhetskopia nedladdad.');
+      });
+
+      document.getElementById('importBackupInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.thoughts)) throw new Error('Ogiltig fil');
+            state = Object.assign(createBlankState(), parsed);
+            saveState();
+            window.location.reload();
+          } catch (err) {
+            showToast('Kunde inte läsa säkerhetskopian.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Börja om från Dag 1
+      const rm = document.getElementById('resetConfirmModal');
+      document.getElementById('askResetBtn').addEventListener('click', () => { rm.classList.remove('hidden'); rm.classList.add('flex'); });
+      document.getElementById('cancelResetBtn').addEventListener('click', () => { rm.classList.add('hidden'); rm.classList.remove('flex'); });
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state = createBlankState();
+        saveState();
+        window.location.reload();
+      });
+    }
+
+    window.onload = function () {
+      init3D();
+      setupUI();
+      renderAllUI();
+      animate();
+    };
+  </script>
+</body>
+</html>
+```
